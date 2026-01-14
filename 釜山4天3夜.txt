@@ -1,61 +1,174 @@
-<transition name="fade">
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="showModal = false"></div>
-        
-        <div class="relative bg-white w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl font-bold text-slate-800">{{ isEditing ? '編輯行程' : '新增行程' }}</h3>
-                <button @click="showModal = false" class="text-slate-400 p-2"><i data-lucide="x"></i></button>
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>北海道家族自駕遊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #E3F2FD; margin: 0; padding: 0; }
+        .banner { height: 250px; background: url('XXX.png') no-repeat left center; background-size: cover; position: relative; }
+        .main-content { background: white; border-radius: 30px 30px 0 0; margin-top: -30px; position: relative; min-height: 80vh; padding: 24px 20px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body class="pb-24">
+    <div id="app">
+        <header class="banner">
+            <div class="absolute bottom-12 right-4 flex gap-3 p-2 bg-white/60 backdrop-blur-md rounded-2xl shadow-lg border border-white/40">
+                <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id" 
+                    :class="['p-2 rounded-xl transition', currentTab === tab.id ? 'bg-blue-600 text-white' : 'text-blue-900']">
+                    <i :data-lucide="tab.icon" class="w-6 h-6"></i>
+                </button>
             </div>
+        </header>
 
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-slate-500 mb-1">分類</label>
-                    <select v-model="form.category" class="w-full p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-blue-500">
-                        <option>景點</option>
-                        <option>住宿</option>
-                        <option>美食</option>
-                        <option>購物</option>
-                        <option>航班</option>
-                        <option>其他</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-slate-500 mb-1">行程名稱</label>
-                    <input v-model="form.title" type="text" placeholder="例如：支笏湖" class="w-full p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-blue-500">
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-500 mb-1">時間</label>
-                        <input v-model="form.time" type="time" class="w-full p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-500 mb-1">門票/預算</label>
-                        <input v-model="form.price" type="text" placeholder="¥ 0" class="w-full p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-blue-500">
+        <div class="main-content shadow-2xl">
+            
+            <section v-if="currentTab === 'itinerary'">
+                <div class="flex items-center justify-between bg-blue-50/50 p-4 rounded-2xl mb-4 border border-blue-100">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="sun-snow" class="w-10 h-10 text-blue-400"></i>
+                        <div>
+                            <span class="text-2xl font-bold text-slate-700">-2°C</span>
+                            <p class="text-[10px] text-slate-400">體感 -7°C | 晴時多雲</p>
+                        </div>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-500 mb-1">Google Map 地址/關鍵字</label>
-                    <input v-model="form.address" type="text" placeholder="導航用地址" class="w-full p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-blue-500">
+                <div class="flex gap-4 overflow-x-auto no-scrollbar mb-6 pb-2">
+                    <div v-for="day in days" :key="day.date" @click="selectedDate = day.date"
+                        :class="['flex flex-col items-center min-w-[65px] p-3 rounded-2xl transition shadow-sm border cursor-pointer', 
+                        selectedDate === day.date ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-400 border-slate-100']">
+                        <span class="text-xs font-bold">{{ day.week }}</span>
+                        <span class="text-xl font-black">{{ day.dayNum }}</span>
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-500 mb-1">特色 & 備註</label>
-                    <textarea v-model="form.note" rows="3" class="w-full p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-blue-500"></textarea>
+                <div id="itinerary-list" class="space-y-4">
+                    <div v-for="(item, index) in filteredItinerary" :key="item.id">
+                        <div v-if="index > 0" class="flex items-center gap-2 py-2 ml-10 text-xs font-bold text-blue-400">
+                            <i data-lucide="car" class="w-4 h-4"></i> {{ item.travelTime }} mins
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-blue-50 shadow-sm flex items-center gap-4 active:bg-blue-50 transition" @click="openEditModal(item)">
+                            <div class="bg-blue-100 p-3 rounded-xl text-blue-600"><i :data-lucide="getIcon(item.category)"></i></div>
+                            <div class="flex-1">
+                                <h4 class="font-bold text-slate-800">{{ item.title }}</h4>
+                                <p class="text-xs text-slate-400">{{ item.time }} | {{ item.category }}</p>
+                            </div>
+                            <button @click.stop="goNav(item.address)" class="p-2 text-blue-400"><i data-lucide="map"></i></button>
+                        </div>
+                    </div>
                 </div>
+            </section>
 
-                <div class="flex gap-3 pt-4">
-                    <button v-if="isEditing" @click="confirmDelete" class="flex-1 py-4 bg-red-50 text-red-600 font-bold rounded-2xl hover:bg-red-100 transition">
-                        刪除
-                    </button>
-                    <button @click="saveEntry" class="flex-[2] py-4 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 transition">
-                        確認儲存
-                    </button>
+            <section v-if="currentTab === 'info'" class="space-y-4">
+                <div class="bg-blue-50 p-5 rounded-3xl">
+                    <h3 class="font-bold text-blue-600 mb-4 flex items-center gap-2"><i data-lucide="refresh-cw"></i> 匯率換算</h3>
+                    <input type="number" v-model="jpy" placeholder="輸入日幣 JPY" class="w-full p-4 rounded-2xl border-none mb-3">
+                    <div class="text-center font-bold text-2xl text-blue-800">≈ {{ (jpy * 0.21).toFixed(0) }} TWD</div>
                 </div>
-            </div>
+                </section>
+
+            <section v-if="currentTab === 'shopping' || currentTab === 'cost'">
+                <div class="text-center py-20 text-slate-300">
+                    <i data-lucide="construction" class="w-12 h-12 mx-auto mb-2"></i>
+                    <p>正在準備這部分的資料...</p>
+                </div>
+            </section>
         </div>
+
+        <button @click="openAddModal" class="fixed bottom-8 right-6 bg-blue-600 text-white p-5 rounded-full shadow-2xl z-40">
+            <i data-lucide="plus" class="w-6 h-6"></i>
+        </button>
+
+        <transition name="fade">
+            <div v-if="showModal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+                <div class="absolute inset-0 bg-black/50" @click="showModal = false"></div>
+                <div class="relative bg-white w-full max-w-md rounded-[32px] p-6 shadow-2xl overflow-y-auto max-h-[80vh]">
+                    <h3 class="text-xl font-bold mb-4">{{ isEditing ? '編輯行程' : '新增行程' }}</h3>
+                    <div class="space-y-4">
+                        <select v-model="form.category" class="w-full p-4 bg-slate-50 rounded-2xl border-none">
+                            <option>景點</option><option>住宿</option><option>美食</option><option>航班</option>
+                        </select>
+                        <input v-model="form.title" type="text" placeholder="名稱" class="w-full p-4 bg-slate-50 rounded-2xl border-none">
+                        <input v-model="form.time" type="time" class="w-full p-4 bg-slate-50 rounded-2xl border-none">
+                        <input v-model="form.address" type="text" placeholder="Google 地圖關鍵字" class="w-full p-4 bg-slate-50 rounded-2xl border-none">
+                        <textarea v-model="form.note" placeholder="備註" class="w-full p-4 bg-slate-50 rounded-2xl border-none"></textarea>
+                        
+                        <div class="flex gap-3 mt-4">
+                            <button v-if="isEditing" @click="confirmDelete" class="flex-1 py-4 bg-red-50 text-red-600 font-bold rounded-2xl">刪除</button>
+                            <button @click="saveEntry" class="flex-[2] py-4 bg-blue-600 text-white font-bold rounded-2xl">儲存</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </transition>
     </div>
-</transition>
+
+    <script>
+        const { createApp, ref, computed, onMounted, nextTick } = Vue;
+        createApp({
+            setup() {
+                const currentTab = ref('itinerary');
+                const selectedDate = ref('2025-02-06');
+                const jpy = ref(null);
+                const showModal = ref(false);
+                const isEditing = ref(false);
+                const form = ref({});
+
+                const tabs = [
+                    { id: 'itinerary', icon: 'map' },
+                    { id: 'info', icon: 'info' },
+                    { id: 'shopping', icon: 'shopping-basket' },
+                    { id: 'cost', icon: 'banknote' }
+                ];
+
+                const days = [
+                    { week: 'Fri', dayNum: '6', date: '2025-02-06' },
+                    { week: 'Sat', dayNum: '7', date: '2025-02-07' },
+                    { week: 'Sun', dayNum: '8', date: '2025-02-08' }
+                ];
+
+                const itinerary = ref([
+                    { id: 1, date: '2025-02-06', title: '新千歲機場', category: '航班', time: '10:00', address: 'CTS Airport', travelTime: 0, note: '領取行李' },
+                    { id: 2, date: '2025-02-06', title: '札幌電視塔', category: '景點', time: '14:00', address: 'Sapporo TV Tower', travelTime: 45, note: '拍合照' }
+                ]);
+
+                const filteredItinerary = computed(() => itinerary.value.filter(i => i.date === selectedDate.value));
+
+                const openAddModal = () => {
+                    isEditing.value = false;
+                    form.value = { id: Date.now(), date: selectedDate.value, category: '景點', title: '', time: '12:00', address: '', note: '', travelTime: 30 };
+                    showModal.value = true;
+                    nextTick(() => lucide.createIcons());
+                };
+
+                const openEditModal = (item) => {
+                    isEditing.value = true;
+                    form.value = { ...item };
+                    showModal.value = true;
+                    nextTick(() => lucide.createIcons());
+                };
+
+                const saveEntry = () => {
+                    if (isEditing.value) {
+                        const idx = itinerary.value.findIndex(i => i.id === form.value.id);
+                        itinerary.value[idx] = { ...form.value };
+                    } else {
+                        itinerary.value.push({ ...form.value });
+                    }
+                    itinerary.value.sort((a, b) => a.time.localeCompare(b.time));
+                    showModal.value = false;
+                };
+
+                const confirmDelete = () => {
+                    if (confirm("確定刪除？")) {
+                        itinerary.value = itinerary.value.filter(i => i.id !== form.value.id);
+                        showModal.
